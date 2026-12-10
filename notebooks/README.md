@@ -145,25 +145,13 @@ When finished, release the pod and its ephemeral disk:
 terraform -chdir=projects/cursor-gpu destroy
 ```
 
-### CLI fallback
+### Interactive CLI alternative
 
-If Terraform is unavailable, authenticate RunPod's official `runpodctl` and
-create a Pod with SSH and an automatic stop limit:
-
-```bash
-runpodctl gpu list
-runpodctl pod create \
-  --name cursor-notebook-workspace \
-  --image "runpod/pytorch:latest" \
-  --gpu-id "NVIDIA GeForce RTX 3090" \
-  --container-disk-in-gb 20 \
-  --volume-in-gb 50 \
-  --volume-mount-path /workspace \
-  --ports "22/tcp" \
-  --ssh \
-  --stop-after 4h
-runpodctl pod get POD_ID
-```
+For a simpler one-Pod lifecycle, use the separate Commander helper:
+[`docs/gpu-cli.md`](../docs/gpu-cli.md). It provides `gpu create`, `gpu start`,
+`gpu stop`, `gpu delete`, `gpu status`, and `gpu ssh` while printing the
+underlying `runpodctl` and Cursor commands. Terraform remains the preferred
+infrastructure-as-code path.
 
 ### Manual UI fallback
 

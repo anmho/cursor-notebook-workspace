@@ -39,6 +39,10 @@ RunPod's official Terraform provider is the reason this is the preferred
 infrastructure path. It manages pods, SSH/Jupyter creation flags, storage, and
 the pod lifecycle through Terraform.
 
+For a simpler interactive alternative that uses the official `runpodctl`
+underneath, see [`gpu` CLI setup](gpu-cli.md). Use Terraform or the helper to
+manage a Pod, not both for the same Pod.
+
 ## Vast.ai: CLI alternative
 
 Vast.ai is a good low-cost marketplace alternative, but its documented

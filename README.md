@@ -242,6 +242,10 @@ Cloud are documented alternatives, while Modal is the separate remote-function
 workflow. See [Remote GPU provider choices](docs/remote-gpu-providers.md) for
 the exact provider split.
 
+For the separate interactive `gpu create/start/stop/ssh` helper, see
+[`docs/gpu-cli.md`](docs/gpu-cli.md). Terraform remains this repo's preferred
+provisioning path; the helper is a simpler RunPod-only alternative.
+
 This mode requires a Linux host with direct SSH access, an NVIDIA driver, and CUDA-capable PyTorch. It is the mode for CUDA, Triton, nvcc, profiling, and full remote repository work; those host tools are separate from the Python dependencies installed by this example.
 
 ### Empty folder to remote GPU workflow
@@ -309,25 +313,13 @@ Use `ssh_direct_host`, `ssh_direct_port`, and `ssh_direct_username` from the
 Terraform outputs to create the `gpu-box` entry below. Use the direct SSH
 output for Cursor; the proxy output is only an interactive shell.
 
-### CLI fallback (when Terraform is unavailable)
+### Interactive CLI alternative
 
-The direct CLI path avoids the provider dashboard after account/API-key setup.
-This is a fallback, not a second configuration to maintain:
-
-```bash
-runpodctl gpu list
-runpodctl pod create \
-  --name cursor-notebook-workspace \
-  --image "runpod/pytorch:latest" \
-  --gpu-id "NVIDIA GeForce RTX 3090" \
-  --container-disk-in-gb 20 \
-  --volume-in-gb 50 \
-  --volume-mount-path /workspace \
-  --ports "22/tcp" \
-  --ssh \
-  --stop-after 4h
-runpodctl pod get POD_ID
-```
+For a convenient single-Pod lifecycle, install the separate Commander helper
+and use `gpu create`, `gpu ssh`, `gpu stop`, and `gpu start`. The complete
+one-time setup and notebook workflow are in [`docs/gpu-cli.md`](docs/gpu-cli.md).
+The helper delegates to the official `runpodctl`; it does not use Terraform,
+Git, or file synchronization.
 
 ### Manual UI fallback
 
