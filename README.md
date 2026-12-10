@@ -282,36 +282,59 @@ If you are testing this example itself, use
 The preferred infrastructure path is the existing
 [`anmho/terraform`](https://github.com/anmho/terraform) repository. Its
 standalone `projects/cursor-gpu` root creates one disposable RunPod NVIDIA
-pod, exposes direct SSH, and outputs the connection details Cursor needs.
+Pod with SSH and outputs its Pod ID and direct SSH connection fields for
+Cursor.
+The root's standalone instructions are in
+[`projects/cursor-gpu/README.md`](https://github.com/anmho/terraform/tree/main/projects/cursor-gpu).
 
-Before applying, create a RunPod API key and register the matching public SSH
-key in RunPod. The Terraform root intentionally does not manage the
-account-wide SSH-key set, because managing that set could remove keys used by
-other pods.
+Before applying, create a RunPod API key and register your SSH key with
+`runpodctl doctor`. Terraform uses the registered key to enable SSH on the Pod;
+the Terraform root does not manage account-wide SSH keys.
 
-From a checkout of the Terraform repository:
+Install RunPod's CLI if needed with `brew install runpod/runpodctl/runpodctl`,
+then clone the Terraform repository and configure credentials:
 
 ```bash
-export RUNPOD_API_KEY='YOUR_RUNPOD_API_KEY'
 git clone https://github.com/anmho/terraform.git ~/Developer/terraform
 cd ~/Developer/terraform
+read -s "RUNPOD_API_KEY?RunPod API key (input hidden): "; echo
+export RUNPOD_API_KEY
+gcloud auth application-default login
+runpodctl doctor
 terraform -chdir=projects/cursor-gpu init -reconfigure -backend-config=backend.gcs.hcl
 terraform -chdir=projects/cursor-gpu plan
 terraform -chdir=projects/cursor-gpu apply
 terraform -chdir=projects/cursor-gpu output
 ```
 
-The default is a community-cloud RTX 3090. Change `gpu_type_id` or
-`cloud=SECURE` if that GPU is unavailable. The pod remains billable while it
-is running; release it when finished:
+The default is a community-cloud RTX 3090. Change `gpu_type_id` or choose
+`cloud=SECURE` if that GPU is unavailable. The Pod remains billable while
+running. This Terraform root does not attach a persistent workspace volume;
+keep project source in Git. Destroying the root deletes the Pod and its
+container disk:
 
 ```bash
 terraform -chdir=projects/cursor-gpu destroy
 ```
 
-Use `ssh_direct_host`, `ssh_direct_port`, and `ssh_direct_username` from the
-Terraform outputs to create the `gpu-box` entry below. Use the direct SSH
-output for Cursor; the proxy output is only an interactive shell.
+Get the direct SSH details from Terraform outputs:
+
+```bash
+POD_ID="$(terraform -chdir=projects/cursor-gpu output -raw pod_id)"
+terraform -chdir=projects/cursor-gpu output -raw ssh_direct_command
+```
+
+Copy the `ssh_direct_host`, `ssh_direct_port`, and
+`ssh_direct_username` outputs to the `gpu-box` entry below. The proxy command
+is for an interactive shell; use direct SSH for Cursor. If you installed the
+optional helper, this also opens the box in Cursor:
+
+```bash
+gpu ssh "$POD_ID"
+```
+
+If the direct outputs are `null`, wait for RunPod to publish the SSH mapping
+and run `terraform apply` again.
 
 ### Interactive CLI alternative
 

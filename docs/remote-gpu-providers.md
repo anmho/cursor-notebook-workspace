@@ -16,20 +16,26 @@ provider only changes how the remote compute is obtained.
 Use the existing Terraform root:
 
 ```bash
+brew install runpod/runpodctl/runpodctl
 git clone https://github.com/anmho/terraform.git ~/Developer/terraform
 cd ~/Developer/terraform
-export RUNPOD_API_KEY='YOUR_RUNPOD_API_KEY'
+read -s "RUNPOD_API_KEY?RunPod API key (input hidden): "; echo
+export RUNPOD_API_KEY
+gcloud auth application-default login
+runpodctl doctor
 terraform -chdir=projects/cursor-gpu init -reconfigure -backend-config=backend.gcs.hcl
 terraform -chdir=projects/cursor-gpu apply
 terraform -chdir=projects/cursor-gpu output
 ```
 
-The root creates one CUDA-enabled PyTorch pod with direct SSH. Register the
-public key matching your Cursor SSH identity in RunPod first. Use the
-`ssh_direct_*` outputs for `~/.ssh/config`, then connect with Remote SSH and
-clone your project on the box.
+The root creates one CUDA-enabled PyTorch Pod with SSH. `runpodctl doctor`
+registers your SSH key; Terraform does not manage the account-wide key set.
+Use `ssh_direct_host`, `ssh_direct_port`, and `ssh_direct_username` from the
+Terraform outputs for the `gpu-box` SSH entry, then connect with Remote SSH.
+If installed, `gpu ssh POD_ID` configures SSH and opens Cursor directly.
 
-When finished:
+This Terraform root does not attach a persistent workspace volume. Keep source
+in Git. Destroy the Pod and container disk with:
 
 ```bash
 terraform -chdir=projects/cursor-gpu destroy

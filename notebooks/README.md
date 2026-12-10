@@ -120,26 +120,38 @@ git push -u origin main
 
 Use the existing [`anmho/terraform`](https://github.com/anmho/terraform)
 repository. The `projects/cursor-gpu` root is the infrastructure definition
-for this notebook workflow; it creates one disposable RunPod NVIDIA pod with
-direct SSH and outputs the host, port, and user.
+for this notebook workflow; it creates one disposable RunPod NVIDIA Pod with
+SSH and outputs its Pod ID. `runpodctl ssh info POD_ID` prints the current
+host, port, username, and SSH key path. Terraform also exposes
+`ssh_direct_host`, `ssh_direct_port`, and `ssh_direct_username` outputs.
+The Terraform root's instructions are also in its
+[`README.md`](https://github.com/anmho/terraform/tree/main/projects/cursor-gpu).
 
-From the Terraform repository:
+Install RunPod's CLI if needed with `brew install runpod/runpodctl/runpodctl`,
+then clone the Terraform repository and configure credentials:
 
 ```bash
-export RUNPOD_API_KEY='YOUR_RUNPOD_API_KEY'
 git clone https://github.com/anmho/terraform.git ~/Developer/terraform
 cd ~/Developer/terraform
+read -s "RUNPOD_API_KEY?RunPod API key (input hidden): "; echo
+export RUNPOD_API_KEY
+gcloud auth application-default login
+runpodctl doctor
 terraform -chdir=projects/cursor-gpu init -reconfigure -backend-config=backend.gcs.hcl
 terraform -chdir=projects/cursor-gpu plan
 terraform -chdir=projects/cursor-gpu apply
 terraform -chdir=projects/cursor-gpu output
 ```
 
-Before the first apply, register the public key matching the SSH identity you
-will use from Cursor in RunPod. The root intentionally does not replace the
-account-wide SSH-key set. Use `ssh_direct_host`, `ssh_direct_port`, and
-`ssh_direct_username` from the outputs for the `gpu-box` SSH entry below.
-When finished, release the pod and its ephemeral disk:
+Before the first apply, run `runpodctl doctor` to set up RunPod API access and
+register the SSH key that Cursor will use. Terraform does not manage the
+account-wide SSH-key set. Copy `ssh_direct_host`, `ssh_direct_port`, and
+`ssh_direct_username` from the Terraform outputs into the `gpu-box` SSH entry
+below. The direct command is the one to use with Cursor; the proxy command is
+for interactive shell access. If the direct outputs are `null`, wait for
+RunPod to publish the SSH mapping and run `terraform apply` again. The optional
+`gpu ssh POD_ID` command configures SSH and opens Cursor directly. When
+finished, destroy the Pod and its container disk with:
 
 ```bash
 terraform -chdir=projects/cursor-gpu destroy
